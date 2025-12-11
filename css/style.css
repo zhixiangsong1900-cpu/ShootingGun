@@ -1,0 +1,2269 @@
+/* =========================================================
+   搜打撤 - 3D跑酷射击游戏 样式表
+   ========================================================= */
+
+/* CSS变量 - 主题配色（明亮深蓝主题） */
+:root {
+    --color-bg: #1e3a5f;
+    --color-primary: #00ffaa;
+    --color-secondary: #00ccff;
+    --color-danger: #ff4466;
+    --color-warning: #ffcc00;
+    --color-text: #ffffff;
+    --color-text-dim: #99aabb;
+    --color-panel: rgba(20, 40, 60, 0.95);
+    --color-panel-border: rgba(0, 255, 170, 0.4);
+    
+    --font-main: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --shadow-glow: 0 0 25px rgba(0, 255, 170, 0.5);
+    --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.5);
+    
+    /* 游戏容器尺寸 */
+    --game-width: 720px;
+    --game-height: 1280px;
+}
+
+/* 重置样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--color-bg);
+    font-family: var(--font-main);
+    color: var(--color-text);
+}
+
+/* =========================================================
+   游戏容器 - 9:16竖版居中
+   ========================================================= */
+#game-container {
+    position: absolute;
+    width: var(--game-width);
+    height: var(--game-height);
+    max-width: 100vw;
+    max-height: 100vh;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(180deg, #1e3a5f 0%, #152a45 100%);
+    overflow: hidden;
+    /* 保持9:16比例 */
+    aspect-ratio: 9 / 16;
+    /* 禁用浏览器默认触摸行为，让JS处理所有滑动 */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* 响应式适配 */
+@media (max-aspect-ratio: 9/16) {
+    #game-container {
+        width: 100vw;
+        height: calc(100vw * 16 / 9);
+    }
+}
+
+@media (min-aspect-ratio: 9/16) {
+    #game-container {
+        height: 100vh;
+        width: calc(100vh * 9 / 16);
+    }
+}
+
+/* Canvas */
+#game {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+}
+
+/* =========================================================
+   UI层级系统
+   ========================================================= */
+#layer-ui-base { z-index: 10; }
+#layer-ui-float { z-index: 20; }
+#layer-ui-modal { z-index: 30; }
+#layer-ui-toast { z-index: 40; }
+#layer-ui-top { z-index: 50; }
+
+#layer-ui-base,
+#layer-ui-float,
+#layer-ui-modal,
+#layer-ui-toast,
+#layer-ui-top {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+/* =========================================================
+   顶部HUD
+   ========================================================= */
+#hud-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+}
+
+#hud-left {
+    flex: 1;
+}
+
+#hud-center {
+    flex: 1;
+    text-align: center;
+}
+
+#hud-right {
+    flex: 1;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+/* HP条 */
+#hp-bar {
+    width: 120px;
+    height: 24px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid var(--color-danger);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+}
+
+#hp-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--color-danger) 0%, #ff6688 100%);
+    transition: width 0.3s ease;
+}
+
+#hp-text {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    line-height: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+
+/* 距离显示 */
+#distance-text {
+    font-size: 18px;
+    font-weight: bold;
+    color: var(--color-primary);
+    text-shadow: var(--shadow-glow);
+}
+
+/* 金币和难度显示 */
+#gold-display,
+#difficulty-display {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#gold-display {
+    color: var(--color-warning);
+}
+
+#difficulty-display {
+    color: var(--color-secondary);
+}
+
+/* =========================================================
+   底部操作区
+   ========================================================= */
+/* 底部控制区 - 滑动模式下隐藏 */
+#controls-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 20px;
+    display: none; /* 默认隐藏，改用滑动换道 */
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: auto;
+    background: linear-gradient(0deg, rgba(0,0,0,0.7) 0%, transparent 100%);
+}
+
+/* 调试模式：显示按钮 */
+#controls-bottom.show-buttons {
+    display: flex;
+}
+
+/* 滑动提示样式 */
+#swipe-hint {
+    position: absolute;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 20, 40, 0.85);
+    color: #00ffcc;
+    padding: 14px 28px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: bold;
+    z-index: 100;
+    pointer-events: none;
+    border: 2px solid rgba(0, 255, 204, 0.4);
+    text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    animation: hintPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes hintPulse {
+    0%, 100% { 
+        transform: translateX(-50%) scale(1);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    50% { 
+        transform: translateX(-50%) scale(1.02);
+        box-shadow: 0 4px 30px rgba(0, 255, 204, 0.3);
+    }
+}
+
+.control-btn {
+    width: 100px;
+    height: 80px;
+    background: linear-gradient(180deg, rgba(0, 255, 136, 0.2) 0%, rgba(0, 255, 136, 0.1) 100%);
+    border: 2px solid var(--color-primary);
+    border-radius: 16px;
+    color: var(--color-primary);
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-shadow: var(--shadow-glow);
+    pointer-events: auto;
+}
+
+.control-btn:active {
+    transform: scale(0.95);
+    background: linear-gradient(180deg, rgba(0, 255, 136, 0.4) 0%, rgba(0, 255, 136, 0.2) 100%);
+    box-shadow: var(--shadow-glow);
+}
+
+#control-hint {
+    font-size: 12px;
+    color: var(--color-text-dim);
+    text-align: center;
+    max-width: 120px;
+}
+
+/* =========================================================
+   模态弹窗
+   ========================================================= */
+.modal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    animation: fadeIn 0.3s ease;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal-content {
+    background: var(--color-panel);
+    border: 2px solid var(--color-panel-border);
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 85%;
+    text-align: center;
+    box-shadow: var(--shadow-panel), var(--shadow-glow);
+    animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-content h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+    color: var(--color-primary);
+    text-shadow: var(--shadow-glow);
+}
+
+.modal-content h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+    color: var(--color-primary);
+}
+
+.modal-content p {
+    font-size: 16px;
+    margin-bottom: 15px;
+    color: var(--color-text);
+}
+
+.modal-content .subtitle {
+    font-size: 18px;
+    color: var(--color-secondary);
+    margin-bottom: 25px;
+}
+
+/* 游戏介绍 */
+.game-intro {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+.game-intro p {
+    margin: 10px 0;
+    font-size: 14px;
+    color: var(--color-text-dim);
+}
+
+/* 模态按钮 */
+.modal-btn {
+    display: block;
+    width: 100%;
+    padding: 16px 24px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.modal-btn:active {
+    transform: scale(0.97);
+}
+
+.btn-primary {
+    background: linear-gradient(180deg, var(--color-primary) 0%, #00cc66 100%);
+    color: #000;
+    box-shadow: 0 4px 15px rgba(0, 255, 136, 0.4);
+}
+
+.btn-primary:hover {
+    box-shadow: 0 6px 25px rgba(0, 255, 136, 0.6);
+}
+
+.btn-success {
+    background: linear-gradient(180deg, var(--color-secondary) 0%, #0099cc 100%);
+    color: #000;
+    box-shadow: 0 4px 15px rgba(0, 204, 255, 0.4);
+}
+
+.btn-danger {
+    background: linear-gradient(180deg, var(--color-danger) 0%, #cc3355 100%);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(255, 68, 102, 0.4);
+}
+
+.btn-large {
+    padding: 20px 32px;
+    font-size: 22px;
+}
+
+.modal-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* =========================================================
+   升级选项
+   ========================================================= */
+#upgrade-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.upgrade-option {
+    background: linear-gradient(180deg, rgba(255, 170, 0, 0.2) 0%, rgba(255, 170, 0, 0.1) 100%);
+    border: 2px solid var(--color-warning);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.upgrade-option:hover {
+    background: linear-gradient(180deg, rgba(255, 170, 0, 0.4) 0%, rgba(255, 170, 0, 0.2) 100%);
+}
+
+.upgrade-option:active {
+    transform: scale(0.98);
+}
+
+.upgrade-option h3 {
+    font-size: 16px;
+    color: var(--color-warning);
+    margin-bottom: 5px;
+}
+
+.upgrade-option p {
+    font-size: 13px;
+    color: var(--color-text-dim);
+    margin: 0;
+}
+
+/* =========================================================
+   结算统计
+   ========================================================= */
+#gameover-stats {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+#gameover-stats p {
+    font-size: 16px;
+    margin: 12px 0;
+    display: flex;
+    justify-content: space-between;
+}
+
+#gameover-stats span {
+    color: var(--color-primary);
+    font-weight: bold;
+}
+
+#gameover-title.success {
+    color: var(--color-primary);
+}
+
+#gameover-title.failed {
+    color: var(--color-danger);
+}
+
+/* =========================================================
+   Toast提示
+   ========================================================= */
+.toast {
+    position: absolute;
+    top: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--color-panel);
+    border: 1px solid var(--color-primary);
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 14px;
+    color: var(--color-text);
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 1.5s forwards;
+    pointer-events: none;
+}
+
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -20px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+@keyframes toastOut {
+    to {
+        opacity: 0;
+        transform: translate(-50%, -20px);
+    }
+}
+
+/* =========================================================
+   背包按钮
+   ========================================================= */
+.inventory-btn {
+    width: 44px;
+    height: 44px;
+    margin-top: 8px;
+    background: linear-gradient(180deg, rgba(255, 170, 0, 0.3) 0%, rgba(255, 170, 0, 0.15) 100%);
+    border: 2px solid var(--color-warning);
+    border-radius: 12px;
+    font-size: 20px;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.2s ease;
+}
+
+.inventory-btn:active {
+    transform: scale(0.9);
+    background: rgba(255, 170, 0, 0.5);
+}
+
+/* =========================================================
+   搜索进度UI
+   ========================================================= */
+#search-ui {
+    position: absolute;
+    bottom: 180px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 25;
+}
+
+#search-ui.hidden {
+    display: none;
+}
+
+#search-box {
+    background: rgba(0, 0, 0, 0.85);
+    border: 2px solid var(--color-warning);
+    border-radius: 16px;
+    padding: 20px 30px;
+    text-align: center;
+    animation: searchPulse 1s ease-in-out infinite;
+}
+
+@keyframes searchPulse {
+    0%, 100% { box-shadow: 0 0 20px rgba(255, 170, 0, 0.3); }
+    50% { box-shadow: 0 0 35px rgba(255, 170, 0, 0.6); }
+}
+
+#search-icon {
+    font-size: 48px;
+    margin-bottom: 10px;
+    animation: searchBounce 0.5s ease-in-out infinite;
+}
+
+@keyframes searchBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+#search-text {
+    font-size: 16px;
+    color: var(--color-warning);
+    margin-bottom: 12px;
+    font-weight: bold;
+}
+
+#search-progress-bar {
+    width: 200px;
+    height: 12px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid var(--color-warning);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+#search-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--color-warning) 0%, #ffee00 100%);
+    transition: width 0.05s linear;
+    box-shadow: 0 0 10px var(--color-warning);
+}
+
+/* =========================================================
+   抽奖滚动UI
+   ========================================================= */
+#roll-ui {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 35;
+    pointer-events: auto;
+}
+
+#roll-ui.hidden {
+    display: none;
+}
+
+#roll-box {
+    text-align: center;
+    padding: 30px;
+}
+
+#roll-title {
+    font-size: 28px;
+    font-weight: bold;
+    color: var(--color-warning);
+    margin-bottom: 25px;
+    text-shadow: 0 0 20px rgba(255, 200, 0, 0.5);
+    animation: rollTitlePulse 0.5s ease-in-out infinite;
+}
+
+@keyframes rollTitlePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+#roll-slots {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.roll-slot {
+    width: 90px;
+    height: 90px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 3px solid #555;
+    border-radius: 15px;
+    overflow: hidden;
+    position: relative;
+}
+
+.roll-slot.rolling {
+    border-color: var(--color-warning);
+    box-shadow: 0 0 20px rgba(255, 200, 0, 0.4);
+}
+
+.roll-slot.revealed {
+    animation: slotReveal 0.3s ease-out;
+}
+
+@keyframes slotReveal {
+    0% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.roll-slot.rarity-common { border-color: #888888; }
+.roll-slot.rarity-uncommon { border-color: #44ff44; box-shadow: 0 0 25px rgba(68, 255, 68, 0.5); }
+.roll-slot.rarity-rare { border-color: #4488ff; box-shadow: 0 0 25px rgba(68, 136, 255, 0.6); }
+.roll-slot.rarity-epic { border-color: #aa44ff; box-shadow: 0 0 30px rgba(170, 68, 255, 0.7); }
+
+.slot-spinner {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    font-size: 42px;
+    line-height: 84px;
+    animation: slotSpin 0.1s linear infinite;
+}
+
+.roll-slot:not(.rolling) .slot-spinner {
+    animation: none;
+}
+
+@keyframes slotSpin {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
+}
+
+.slot-result {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+}
+
+.roll-slot.empty {
+    opacity: 0.3;
+    border-color: #333;
+}
+
+#roll-hint {
+    font-size: 14px;
+    color: var(--color-text-dim);
+    animation: hintBlink 0.8s ease-in-out infinite;
+}
+
+@keyframes hintBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* =========================================================
+   战利品面板（多物品）
+   ========================================================= */
+#loot-panel {
+    background: var(--color-panel);
+    border: 2px solid var(--color-panel-border);
+    border-radius: 20px;
+    padding: 25px;
+    text-align: center;
+    min-width: 300px;
+    max-width: 340px;
+    animation: lootPopIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes lootPopIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+#loot-title {
+    font-size: 24px;
+    color: var(--color-warning);
+    margin-bottom: 20px;
+}
+
+#loot-items-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* 单个物品卡片 */
+.loot-item-card {
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border: 2px solid transparent;
+    animation: itemSlideIn 0.3s ease-out;
+}
+
+@keyframes itemSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.loot-item-card.rarity-common { border-color: #888888; }
+.loot-item-card.rarity-uncommon { border-color: #44ff44; box-shadow: 0 0 15px rgba(68, 255, 68, 0.2); }
+.loot-item-card.rarity-rare { border-color: #4488ff; box-shadow: 0 0 15px rgba(68, 136, 255, 0.3); }
+.loot-item-card.rarity-epic { border-color: #aa44ff; box-shadow: 0 0 20px rgba(170, 68, 255, 0.4); }
+
+.loot-item-icon {
+    font-size: 36px;
+    width: 50px;
+    text-align: center;
+}
+
+.loot-item-info {
+    flex: 1;
+    text-align: left;
+}
+
+.loot-item-name {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.loot-item-desc {
+    font-size: 12px;
+    color: var(--color-text-dim);
+}
+
+/* 稀有度颜色 */
+.rarity-common { color: #888888; }
+.rarity-uncommon { color: #44ff44; }
+.rarity-rare { color: #4488ff; }
+.rarity-epic { color: #aa44ff; }
+
+.rarity-banner-common { background: linear-gradient(90deg, #666666, #888888, #666666); }
+.rarity-banner-uncommon { background: linear-gradient(90deg, #22aa22, #44ff44, #22aa22); }
+.rarity-banner-rare { background: linear-gradient(90deg, #2266cc, #4488ff, #2266cc); }
+.rarity-banner-epic { background: linear-gradient(90deg, #7722cc, #aa44ff, #7722cc); }
+
+.loot-card.rarity-common { border: 2px solid #888888; }
+.loot-card.rarity-uncommon { border: 2px solid #44ff44; box-shadow: 0 0 30px rgba(68, 255, 68, 0.3); }
+.loot-card.rarity-rare { border: 2px solid #4488ff; box-shadow: 0 0 30px rgba(68, 136, 255, 0.4); }
+.loot-card.rarity-epic { border: 2px solid #aa44ff; box-shadow: 0 0 40px rgba(170, 68, 255, 0.5); }
+
+/* =========================================================
+   背包界面
+   ========================================================= */
+.inventory-panel {
+    background: var(--color-panel);
+    border: 2px solid var(--color-panel-border);
+    border-radius: 20px;
+    padding: 20px;
+    width: 320px;
+    max-height: 80vh;
+    animation: slideUp 0.3s ease;
+}
+
+.inventory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.inventory-header h2 {
+    font-size: 22px;
+    color: var(--color-warning);
+    margin: 0;
+}
+
+.close-btn {
+    width: 36px;
+    height: 36px;
+    background: rgba(255, 68, 102, 0.2);
+    border: 2px solid var(--color-danger);
+    border-radius: 50%;
+    color: var(--color-danger);
+    font-size: 18px;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.2s ease;
+}
+
+.close-btn:active {
+    background: rgba(255, 68, 102, 0.5);
+    transform: scale(0.9);
+}
+
+#inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.inventory-slot {
+    width: 80px;
+    height: 80px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.inventory-slot:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.inventory-slot.empty {
+    opacity: 0.5;
+}
+
+.inventory-slot.filled {
+    border-width: 3px;
+}
+
+.inventory-slot .slot-icon {
+    font-size: 32px;
+}
+
+.inventory-slot .slot-rarity {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+/* 背包格子稀有度边框 */
+.inventory-slot.rarity-common { border-color: #888888; }
+.inventory-slot.rarity-uncommon { border-color: #44ff44; }
+.inventory-slot.rarity-rare { border-color: #4488ff; }
+.inventory-slot.rarity-epic { border-color: #aa44ff; box-shadow: 0 0 15px rgba(170, 68, 255, 0.4); }
+
+/* 背包Tooltip */
+#inventory-tooltip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 20, 30, 0.98);
+    border: 2px solid var(--color-panel-border);
+    border-radius: 12px;
+    padding: 15px;
+    min-width: 200px;
+    text-align: left;
+    pointer-events: none;
+    z-index: 100;
+    margin-bottom: 10px;
+}
+
+#inventory-tooltip.hidden {
+    display: none;
+}
+
+#tooltip-name {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+#tooltip-desc {
+    font-size: 13px;
+    color: var(--color-text-dim);
+    margin-bottom: 10px;
+}
+
+#tooltip-stats {
+    font-size: 12px;
+}
+
+/* =========================================================
+   新版背包界面（仿暗区突围风格）
+   ========================================================= */
+.inventory-panel-new {
+    background: linear-gradient(180deg, #0d1520 0%, #0a1018 100%);
+    border: 2px solid #1a3040;
+    border-radius: 16px;
+    padding: 16px;
+    width: 340px;
+    max-height: 85vh;
+    animation: slideUp 0.3s ease;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+}
+
+/* 区块标题 */
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #88aacc;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    background: rgba(20, 40, 60, 0.6);
+    border-radius: 8px;
+    border-left: 3px solid #00aaff;
+}
+
+.section-icon {
+    font-size: 16px;
+}
+
+.section-slots {
+    margin-left: auto;
+    font-size: 12px;
+    color: #66aadd;
+    background: rgba(0, 100, 150, 0.3);
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.section-hint {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(0, 200, 100, 0.2);
+    color: #44dd88;
+}
+
+.section-hint.warning {
+    background: rgba(255, 100, 50, 0.2);
+    color: #ff8866;
+}
+
+/* 安全箱区域 */
+.secure-container-section {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(0, 170, 255, 0.2);
+}
+
+.secure-container-section .section-title {
+    border-left-color: #00ddaa;
+}
+
+.secure-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.secure-slot {
+    width: 68px;
+    height: 68px;
+    background: linear-gradient(135deg, #0a2030 0%, #051520 100%);
+    border: 2px solid #00aa88;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    box-shadow: inset 0 0 20px rgba(0, 170, 136, 0.1);
+}
+
+.secure-slot::before {
+    content: '🔒';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 10px;
+    opacity: 0.5;
+}
+
+.secure-slot.empty::after {
+    content: '+';
+    font-size: 24px;
+    color: rgba(0, 170, 136, 0.3);
+}
+
+.secure-slot:hover {
+    border-color: #00ffcc;
+    background: linear-gradient(135deg, #0c2838 0%, #071820 100%);
+    box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
+}
+
+.secure-slot.filled {
+    border-width: 2px;
+}
+
+.secure-slot .slot-icon {
+    font-size: 28px;
+}
+
+.secure-slot .slot-qty {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 10px;
+    color: #aaddee;
+    text-shadow: 0 0 3px #000;
+}
+
+/* 背包区域 */
+.backpack-section {
+    margin-bottom: 10px;
+}
+
+.backpack-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.backpack-slot {
+    width: 68px;
+    height: 68px;
+    background: linear-gradient(135deg, #1a1a24 0%, #101018 100%);
+    border: 2px solid #334455;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.backpack-slot.empty::after {
+    content: '+';
+    font-size: 24px;
+    color: rgba(100, 120, 140, 0.3);
+}
+
+.backpack-slot:hover {
+    border-color: #5588aa;
+    background: linear-gradient(135deg, #222230 0%, #181820 100%);
+}
+
+.backpack-slot.filled {
+    border-width: 2px;
+}
+
+.backpack-slot .slot-icon {
+    font-size: 28px;
+}
+
+.backpack-slot .slot-qty {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 10px;
+    color: #aabbcc;
+    text-shadow: 0 0 3px #000;
+}
+
+/* 稀有度边框 - 安全箱 */
+.secure-slot.rarity-common { border-color: #667788; }
+.secure-slot.rarity-uncommon { border-color: #44dd66; box-shadow: inset 0 0 15px rgba(68, 221, 102, 0.15); }
+.secure-slot.rarity-rare { border-color: #4499ff; box-shadow: inset 0 0 15px rgba(68, 153, 255, 0.15); }
+.secure-slot.rarity-epic { border-color: #bb66ff; box-shadow: inset 0 0 20px rgba(187, 102, 255, 0.2), 0 0 10px rgba(187, 102, 255, 0.3); }
+
+/* 稀有度边框 - 背包 */
+.backpack-slot.rarity-common { border-color: #667788; }
+.backpack-slot.rarity-uncommon { border-color: #44dd66; }
+.backpack-slot.rarity-rare { border-color: #4499ff; }
+.backpack-slot.rarity-epic { border-color: #bb66ff; box-shadow: 0 0 10px rgba(187, 102, 255, 0.3); }
+
+/* Tooltip 操作按钮 */
+#tooltip-actions {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tooltip-btn {
+    width: 100%;
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #1a4060 0%, #0d2838 100%);
+    border: 1px solid #2288aa;
+    border-radius: 6px;
+    color: #88ddff;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.tooltip-btn:hover {
+    background: linear-gradient(135deg, #2a5070 0%, #1a3848 100%);
+    border-color: #44aacc;
+}
+
+.tooltip-btn.btn-danger {
+    background: linear-gradient(135deg, #602020 0%, #401515 100%);
+    border-color: #aa4444;
+    color: #ff8888;
+}
+
+.tooltip-btn.btn-danger:hover {
+    background: linear-gradient(135deg, #803030 0%, #502020 100%);
+}
+
+.tooltip-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 选中状态 */
+.secure-slot.selected,
+.backpack-slot.selected {
+    box-shadow: 0 0 0 3px #00ffff, 0 0 20px rgba(0, 255, 255, 0.4);
+    transform: scale(1.05);
+}
+
+/* 新版 Tooltip 定位 */
+.inventory-panel-new {
+    position: relative;
+}
+
+.inventory-panel-new #inventory-tooltip {
+    position: fixed;
+    bottom: auto;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(8, 15, 25, 0.98);
+    border: 2px solid #2288aa;
+    border-radius: 12px;
+    padding: 16px;
+    min-width: 220px;
+    max-width: 280px;
+    text-align: left;
+    pointer-events: auto;
+    z-index: 200;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+}
+
+.inventory-panel-new #tooltip-actions {
+    pointer-events: auto;
+}
+
+#tooltip-stats .stat-line {
+    display: flex;
+    justify-content: space-between;
+    margin: 3px 0;
+}
+
+#tooltip-stats .stat-value {
+    color: var(--color-primary);
+}
+
+/* =========================================================
+   局外系统 - 主界面 (Hub Screen)
+   ========================================================= */
+.hub-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, #0d0f1c 0%, #161b2d 50%, #1a1f35 100%);
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    z-index: 100;
+    animation: hubFadeIn 0.4s ease;
+}
+
+.hub-screen.hidden {
+    display: none;
+}
+
+@keyframes hubFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Hub 头部 */
+.hub-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.hub-header h1 {
+    font-size: 24px;
+    color: #fff;
+    margin: 0;
+}
+
+.hub-gold {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 200, 0, 0.15);
+    border: 1px solid rgba(255, 200, 0, 0.4);
+    border-radius: 20px;
+    padding: 8px 16px;
+}
+
+.gold-icon {
+    font-size: 20px;
+}
+
+.hub-gold span:last-child {
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffd700;
+}
+
+/* Hub 统计 */
+.hub-stats {
+    display: flex;
+    justify-content: space-around;
+    padding: 20px;
+    background: rgba(0,0,0,0.3);
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-label {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 5px;
+}
+
+.stat-value {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--color-primary);
+}
+
+/* Hub 按钮 */
+.hub-buttons {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 15px;
+    padding: 30px;
+}
+
+.hub-btn {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px 25px;
+    background: rgba(40, 50, 70, 0.8);
+    border: 2px solid rgba(100, 120, 150, 0.5);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.hub-btn:hover {
+    background: rgba(60, 75, 100, 0.9);
+    border-color: rgba(130, 150, 180, 0.7);
+}
+
+.hub-btn:active {
+    transform: scale(0.98);
+}
+
+.hub-btn-primary {
+    background: linear-gradient(180deg, rgba(0, 180, 100, 0.4) 0%, rgba(0, 140, 80, 0.3) 100%);
+    border-color: var(--color-primary);
+}
+
+.hub-btn-primary:hover {
+    background: linear-gradient(180deg, rgba(0, 200, 120, 0.5) 0%, rgba(0, 160, 90, 0.4) 100%);
+}
+
+.btn-icon {
+    font-size: 28px;
+}
+
+.btn-text {
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.hub-footer {
+    padding: 20px;
+    text-align: center;
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.hub-footer p {
+    color: #666;
+    font-size: 13px;
+    margin: 0;
+}
+
+/* =========================================================
+   局外背包界面
+   ========================================================= */
+.hub-inv-header,
+.hub-market-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.hub-inv-header h2,
+.hub-market-header h2 {
+    font-size: 20px;
+    color: #fff;
+    margin: 0;
+}
+
+.back-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    padding: 8px 16px;
+    color: #aaa;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.back-btn:hover {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+}
+
+.hub-inv-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.hub-inv-grid-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+}
+
+.hub-inv-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.hub-inv-slot {
+    aspect-ratio: 1;
+    background: rgba(30, 35, 50, 0.9);
+    border: 2px solid rgba(60, 70, 90, 0.8);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    pointer-events: auto;
+}
+
+.hub-inv-slot:hover {
+    background: rgba(50, 60, 80, 0.9);
+    border-color: rgba(100, 120, 150, 0.8);
+}
+
+.hub-inv-slot.selected {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 15px rgba(0, 255, 170, 0.3);
+}
+
+.hub-inv-slot.empty {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.hub-inv-slot .slot-icon {
+    font-size: 28px;
+}
+
+.hub-inv-slot .slot-qty {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    font-size: 11px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+
+.hub-inv-slot.rarity-common { border-color: #555; }
+.hub-inv-slot.rarity-uncommon { border-color: #44ff44; }
+.hub-inv-slot.rarity-rare { border-color: #4488ff; }
+.hub-inv-slot.rarity-epic { border-color: #aa44ff; box-shadow: 0 0 12px rgba(170, 68, 255, 0.3); }
+
+/* 物品详情面板 */
+.hub-inv-detail {
+    background: rgba(20, 25, 40, 0.95);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding: 20px;
+    min-height: 200px;
+}
+
+.detail-placeholder {
+    text-align: center;
+    padding: 40px;
+    color: #555;
+}
+
+.detail-content {
+    text-align: center;
+}
+
+.detail-content.hidden {
+    display: none;
+}
+
+.detail-icon {
+    font-size: 48px;
+    margin-bottom: 10px;
+}
+
+#detail-name {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 0 0 5px 0;
+}
+
+.detail-rarity {
+    font-size: 13px;
+    margin: 0 0 10px 0;
+}
+
+#detail-desc {
+    font-size: 13px;
+    color: #888;
+    margin: 0 0 15px 0;
+}
+
+.detail-stats {
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 15px;
+    font-size: 12px;
+}
+
+.detail-stats .stat-line {
+    display: flex;
+    justify-content: space-between;
+    margin: 4px 0;
+}
+
+.detail-price {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.price-value {
+    color: #ffd700;
+    font-weight: bold;
+}
+
+.sell-btn {
+    background: linear-gradient(180deg, #cc4444 0%, #aa3333 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 30px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.sell-btn:hover {
+    background: linear-gradient(180deg, #dd5555 0%, #bb4444 100%);
+}
+
+.sell-btn:active {
+    transform: scale(0.97);
+}
+
+/* =========================================================
+   交易市场界面
+   ========================================================= */
+.market-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+}
+
+.market-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.market-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: rgba(30, 35, 50, 0.9);
+    border: 2px solid rgba(60, 70, 90, 0.8);
+    border-radius: 10px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.market-item:hover {
+    background: rgba(45, 55, 75, 0.9);
+    border-color: rgba(100, 120, 150, 0.8);
+}
+
+.market-item.rarity-common { border-left: 4px solid #888; }
+.market-item.rarity-uncommon { border-left: 4px solid #44ff44; }
+.market-item.rarity-rare { border-left: 4px solid #4488ff; }
+.market-item.rarity-epic { border-left: 4px solid #aa44ff; }
+
+.market-item-icon {
+    font-size: 32px;
+    width: 50px;
+    text-align: center;
+}
+
+.market-item-info {
+    flex: 1;
+}
+
+.market-item-name {
+    font-size: 15px;
+    font-weight: bold;
+    color: #fff;
+    margin-bottom: 3px;
+}
+
+.market-item-desc {
+    font-size: 12px;
+    color: #888;
+}
+
+.market-item-price {
+    font-size: 16px;
+    font-weight: bold;
+    color: #ffd700;
+}
+
+/* 购买确认弹窗 */
+.confirm-modal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 110;
+}
+
+.confirm-modal.hidden {
+    display: none;
+}
+
+.confirm-content {
+    background: rgba(25, 30, 45, 0.98);
+    border: 2px solid rgba(100, 120, 150, 0.6);
+    border-radius: 15px;
+    padding: 25px;
+    text-align: center;
+    min-width: 260px;
+    animation: lootPopIn 0.3s ease;
+}
+
+.confirm-content h3 {
+    font-size: 20px;
+    color: #fff;
+    margin: 0 0 20px 0;
+}
+
+.confirm-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.confirm-icon {
+    font-size: 36px;
+}
+
+#confirm-name {
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+}
+
+#confirm-desc {
+    font-size: 13px;
+    color: #888;
+    margin: 0 0 15px 0;
+}
+
+.confirm-price {
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+.confirm-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.confirm-btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    pointer-events: auto;
+}
+
+.btn-buy {
+    background: linear-gradient(180deg, var(--color-primary) 0%, #00aa66 100%);
+    color: #000;
+}
+
+.btn-buy:hover {
+    background: linear-gradient(180deg, #00ffbb 0%, #00cc77 100%);
+}
+
+.btn-cancel {
+    background: rgba(100, 100, 100, 0.5);
+    color: #aaa;
+}
+
+.btn-cancel:hover {
+    background: rgba(120, 120, 120, 0.6);
+    color: #fff;
+}
+
+.btn-secondary {
+    background: rgba(80, 90, 110, 0.8);
+    color: #ccc;
+}
+
+.btn-secondary:hover {
+    background: rgba(100, 110, 130, 0.9);
+}
+
+/* =========================================================
+   响应式字体
+   ========================================================= */
+@media (max-width: 400px) {
+    .modal-content h1 { font-size: 28px; }
+    .modal-content h2 { font-size: 20px; }
+    .modal-btn { font-size: 16px; padding: 14px 20px; }
+    .control-btn { width: 80px; height: 65px; font-size: 14px; }
+    
+    .loot-card { min-width: 250px; padding: 20px; }
+    #loot-icon { font-size: 48px; }
+    #loot-name { font-size: 18px; }
+    
+    .inventory-panel { width: 290px; padding: 15px; }
+    .inventory-slot { width: 70px; height: 70px; }
+    .inventory-slot .slot-icon { font-size: 28px; }
+    
+    .hub-inv-grid { grid-template-columns: repeat(3, 1fr); }
+    .hub-btn { padding: 15px 20px; }
+    .btn-icon { font-size: 24px; }
+    .btn-text { font-size: 16px; }
+}
+
+/* =========================================================
+   新手引导系统
+   ========================================================= */
+#layer-ui-tutorial {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1000;
+    pointer-events: none;
+}
+
+#tutorial-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    animation: tutorialFadeIn 0.3s ease;
+}
+
+#tutorial-overlay.hidden {
+    display: none;
+}
+
+@keyframes tutorialFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+#tutorial-box {
+    background: linear-gradient(180deg, #0a1a28 0%, #051015 100%);
+    border: 3px solid #00ffaa;
+    border-radius: 20px;
+    padding: 30px 35px;
+    max-width: 85%;
+    text-align: center;
+    box-shadow: 
+        0 0 40px rgba(0, 255, 170, 0.3),
+        inset 0 0 30px rgba(0, 255, 170, 0.05);
+    animation: tutorialBoxPop 0.4s ease;
+}
+
+@keyframes tutorialBoxPop {
+    from { 
+        transform: scale(0.8);
+        opacity: 0;
+    }
+    to { 
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+#tutorial-text {
+    color: #ffffff;
+    font-size: 17px;
+    line-height: 1.7;
+    white-space: pre-line;
+    margin-bottom: 15px;
+    text-shadow: 0 0 10px rgba(0, 255, 170, 0.3);
+}
+
+#tutorial-hint {
+    color: #00ffcc;
+    font-size: 15px;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(0, 255, 170, 0.3);
+}
+
+#tutorial-hint p {
+    margin: 8px 0;
+}
+
+#tutorial-hint .swipe-icon {
+    font-size: 28px;
+    display: block;
+    margin: 10px 0;
+    animation: swipeAnim 1.5s ease-in-out infinite;
+}
+
+@keyframes swipeAnim {
+    0%, 100% { transform: translateX(-15px); opacity: 0.5; }
+    50% { transform: translateX(15px); opacity: 1; }
+}
+
+.tutorial-btn {
+    margin-top: 20px;
+    padding: 12px 35px;
+    background: linear-gradient(180deg, #00cc88 0%, #00aa66 100%);
+    border: none;
+    border-radius: 25px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 15px rgba(0, 200, 136, 0.4);
+}
+
+.tutorial-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 200, 136, 0.5);
+}
+
+.tutorial-btn.hidden {
+    display: none;
+}
+
+/* 高亮指示框 */
+#tutorial-highlight {
+    position: absolute;
+    border: 3px solid #00ffaa;
+    border-radius: 12px;
+    box-shadow: 
+        0 0 20px rgba(0, 255, 170, 0.6),
+        inset 0 0 20px rgba(0, 255, 170, 0.1);
+    pointer-events: none;
+    animation: highlightPulse 1.5s ease-in-out infinite;
+    z-index: 999;
+}
+
+#tutorial-highlight.hidden {
+    display: none;
+}
+
+@keyframes highlightPulse {
+    0%, 100% { 
+        box-shadow: 0 0 20px rgba(0, 255, 170, 0.6);
+    }
+    50% { 
+        box-shadow: 0 0 35px rgba(0, 255, 170, 0.9);
+    }
+}
+
+/* 高亮按钮样式 */
+.tutorial-highlight-btn {
+    position: relative;
+    z-index: 1001;
+    animation: btnHighlight 1s ease-in-out infinite;
+}
+
+@keyframes btnHighlight {
+    0%, 100% { box-shadow: 0 0 15px rgba(0, 255, 170, 0.5); }
+    50% { box-shadow: 0 0 30px rgba(0, 255, 170, 0.9); }
+}
+
+/* 随机小提示 */
+#tips-banner {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 30, 50, 0.9);
+    color: #88ddff;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    border: 1px solid rgba(0, 150, 200, 0.4);
+    pointer-events: none;
+    animation: tipsFadeInOut 5s ease forwards;
+    z-index: 50;
+}
+
+@keyframes tipsFadeInOut {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* =========================================================
+   左侧HUD - 边跑边搜系统
+   ========================================================= */
+#left-hud {
+    position: absolute;
+    left: 8px;
+    top: 80px;
+    width: 22%;
+    max-width: 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+    z-index: 25;
+}
+
+/* 搜索面板 */
+#search-panel {
+    background: rgba(10, 30, 50, 0.85);
+    border: 1px solid rgba(0, 200, 255, 0.4);
+    border-radius: 10px;
+    padding: 8px 10px;
+    animation: slideInLeft 0.3s ease;
+}
+
+#search-panel.hidden {
+    display: none;
+}
+
+.search-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #88ddff;
+    margin-bottom: 6px;
+}
+
+.search-icon-mini {
+    font-size: 16px;
+    animation: searchPulse 1s infinite;
+}
+
+@keyframes searchPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+
+.search-label {
+    font-weight: bold;
+}
+
+.search-progress-mini {
+    height: 6px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+#search-progress-mini-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #00ccff, #00ffaa);
+    border-radius: 3px;
+    transition: width 0.1s linear;
+}
+
+/* 物资获取Toast */
+#loot-toast {
+    background: rgba(10, 40, 30, 0.9);
+    border: 1px solid rgba(0, 255, 170, 0.5);
+    border-radius: 10px;
+    padding: 8px 10px;
+    animation: lootSlideIn 0.4s ease, lootFadeOut 0.5s ease 2.5s forwards;
+}
+
+#loot-toast.hidden {
+    display: none;
+}
+
+@keyframes lootSlideIn {
+    from { 
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to { 
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes lootFadeOut {
+    to {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+}
+
+.loot-toast-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#loot-toast-icon {
+    font-size: 24px;
+}
+
+.loot-toast-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#loot-toast-name {
+    font-size: 12px;
+    font-weight: bold;
+    color: #fff;
+}
+
+#loot-toast-desc {
+    font-size: 10px;
+    color: #99aabb;
+}
+
+/* 稀有度颜色 */
+#loot-toast.rarity-common { border-color: #888; }
+#loot-toast.rarity-uncommon { border-color: #44ff44; }
+#loot-toast.rarity-rare { border-color: #4488ff; }
+#loot-toast.rarity-epic { border-color: #aa44ff; }
+
+#loot-toast.rarity-common #loot-toast-name { color: #aaa; }
+#loot-toast.rarity-uncommon #loot-toast-name { color: #44ff44; }
+#loot-toast.rarity-rare #loot-toast-name { color: #4488ff; }
+#loot-toast.rarity-epic #loot-toast-name { color: #aa44ff; }
+
+/* 迷你背包 */
+#mini-inventory, #mini-secure {
+    background: rgba(10, 20, 35, 0.85);
+    border: 1px solid rgba(100, 120, 150, 0.4);
+    border-radius: 10px;
+    padding: 6px;
+}
+
+#mini-secure {
+    border-color: rgba(0, 255, 170, 0.4);
+}
+
+.mini-inv-header, .mini-secure-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #88aabb;
+    padding: 2px 4px 6px;
+    border-bottom: 1px solid rgba(100, 120, 150, 0.3);
+    margin-bottom: 6px;
+}
+
+.mini-secure-header {
+    color: var(--color-primary);
+}
+
+#mini-inv-grid, #mini-secure-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+
+#mini-secure-grid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.mini-slot {
+    aspect-ratio: 1;
+    background: rgba(30, 50, 70, 0.6);
+    border: 1px solid rgba(80, 100, 120, 0.5);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+}
+
+.mini-slot:hover {
+    background: rgba(50, 80, 110, 0.8);
+    border-color: rgba(0, 200, 255, 0.6);
+}
+
+.mini-slot.empty {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.mini-slot.selected {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 8px rgba(0, 255, 170, 0.5);
+}
+
+/* 稀有度边框 */
+.mini-slot.rarity-common { border-color: #666; }
+.mini-slot.rarity-uncommon { border-color: #44ff44; }
+.mini-slot.rarity-rare { border-color: #4488ff; }
+.mini-slot.rarity-epic { border-color: #aa44ff; }
+
+.mini-slot-qty {
+    position: absolute;
+    bottom: 1px;
+    right: 3px;
+    font-size: 9px;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+
+/* 迷你tooltip */
+#mini-tooltip {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    margin-left: 8px;
+    width: 140px;
+    background: rgba(10, 25, 40, 0.95);
+    border: 1px solid rgba(0, 200, 255, 0.5);
+    border-radius: 10px;
+    padding: 10px;
+    z-index: 100;
+    animation: tooltipFadeIn 0.2s ease;
+}
+
+#mini-tooltip.hidden {
+    display: none;
+}
+
+@keyframes tooltipFadeIn {
+    from { opacity: 0; transform: translateX(-5px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.mini-tooltip-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+#mini-tooltip-icon {
+    font-size: 20px;
+}
+
+#mini-tooltip-name {
+    font-size: 12px;
+    font-weight: bold;
+    color: #fff;
+}
+
+#mini-tooltip-desc {
+    font-size: 10px;
+    color: #99aabb;
+    margin-bottom: 6px;
+}
+
+#mini-tooltip-stats {
+    font-size: 10px;
+    color: var(--color-primary);
+    margin-bottom: 8px;
+}
+
+.mini-tooltip-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.mini-btn {
+    flex: 1;
+    padding: 5px 8px;
+    font-size: 10px;
+    border: none;
+    border-radius: 4px;
+    background: rgba(0, 200, 150, 0.3);
+    color: var(--color-primary);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.mini-btn:hover {
+    background: rgba(0, 200, 150, 0.5);
+}
+
+/* slideInLeft动画 */
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+

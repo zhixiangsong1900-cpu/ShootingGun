@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>搜打撤 - 3D跑酷射击</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- 游戏主容器 - 9:16竖版 -->
+    <div id="game-container">
+        <!-- Three.js Canvas 渲染区域 -->
+        <canvas id="game"></canvas>
+        
+        <!-- UI层级系统 -->
+        <div id="layer-ui-base"></div>
+        <div id="layer-ui-float">
+            <!-- 顶部HUD -->
+            <div id="hud-top">
+                <div id="hud-left">
+                    <div id="hp-bar">
+                        <div id="hp-fill"></div>
+                        <span id="hp-text">100/100</span>
+                    </div>
+                </div>
+                <div id="hud-center">
+                    <span id="distance-text">距离: 0m</span>
+                </div>
+                <div id="hud-right">
+                    <div id="gold-display">💰 <span id="gold-text">0</span></div>
+                    <div id="difficulty-display">难度: <span id="difficulty-text">1</span></div>
+                </div>
+            </div>
+            
+            <!-- =====================================================
+                 左侧HUD - 边跑边搜系统
+                 ===================================================== -->
+            <div id="left-hud">
+                <!-- 搜索面板 -->
+                <div id="search-panel" class="hidden">
+                    <div class="search-panel-header">
+                        <span class="search-icon-mini">📦</span>
+                        <span class="search-label">搜索中...</span>
+                    </div>
+                    <div class="search-progress-mini">
+                        <div id="search-progress-mini-fill"></div>
+                    </div>
+                </div>
+                
+                <!-- 物资获取提示（快速消失） -->
+                <div id="loot-toast" class="hidden">
+                    <div class="loot-toast-content">
+                        <span id="loot-toast-icon">📦</span>
+                        <div class="loot-toast-info">
+                            <span id="loot-toast-name">物品名</span>
+                            <span id="loot-toast-desc">描述</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 迷你背包 -->
+                <div id="mini-inventory">
+                    <div class="mini-inv-header">
+                        <span>🎒</span>
+                        <span id="mini-inv-count">0/8</span>
+                    </div>
+                    <div id="mini-inv-grid"></div>
+                </div>
+                
+                <!-- 迷你物品详情tooltip -->
+                <div id="mini-tooltip" class="hidden">
+                    <div class="mini-tooltip-header">
+                        <span id="mini-tooltip-icon">📦</span>
+                        <span id="mini-tooltip-name">物品名</span>
+                    </div>
+                    <p id="mini-tooltip-desc">描述</p>
+                    <div id="mini-tooltip-stats"></div>
+                    <div class="mini-tooltip-actions">
+                        <button id="btn-mini-to-secure" class="mini-btn">→安全箱</button>
+                    </div>
+                </div>
+                
+                <!-- 安全箱迷你显示 -->
+                <div id="mini-secure">
+                    <div class="mini-secure-header">
+                        <span>🔒</span>
+                        <span id="mini-secure-count">0/4</span>
+                    </div>
+                    <div id="mini-secure-grid"></div>
+                </div>
+            </div>
+            
+            <!-- 底部操作区 -->
+            <div id="controls-bottom">
+                <button id="btn-left" class="control-btn">◀ 左移</button>
+                <div id="control-hint">自动射击 · 左右切换跑道</div>
+                <button id="btn-right" class="control-btn">右移 ▶</button>
+            </div>
+        </div>
+        
+        <div id="layer-ui-modal">
+            <!-- 战利品获得弹窗（支持多物品） -->
+            <div id="loot-modal" class="modal hidden">
+                <div id="loot-panel">
+                    <h2 id="loot-title">🎁 获得物资!</h2>
+                    <div id="loot-items-container"></div>
+                    <button id="btn-add-to-inventory" class="modal-btn btn-primary">全部收入背包</button>
+                </div>
+            </div>
+            
+            <!-- 背包界面（仿暗区突围风格） -->
+            <div id="inventory-modal" class="modal hidden">
+                <div class="inventory-panel-new">
+                    <div class="inventory-header">
+                        <h2>🎒 战局背包</h2>
+                        <button id="btn-close-inventory" class="close-btn">✕</button>
+                    </div>
+                    
+                    <!-- 安全箱区域 -->
+                    <div class="secure-container-section">
+                        <div class="section-title">
+                            <span class="section-icon">🔒</span>
+                            <span>安全箱</span>
+                            <span class="section-slots" id="secure-slots-count">0/4</span>
+                            <span class="section-hint">死亡不掉落</span>
+                        </div>
+                        <div class="secure-grid" id="secure-grid"></div>
+                    </div>
+                    
+                    <!-- 普通背包区域 -->
+                    <div class="backpack-section">
+                        <div class="section-title">
+                            <span class="section-icon">📦</span>
+                            <span>背包</span>
+                            <span class="section-slots" id="backpack-slots-count">0/8</span>
+                            <span class="section-hint warning">死亡掉落</span>
+                        </div>
+                        <div class="backpack-grid" id="inventory-grid"></div>
+                    </div>
+                    
+                    <!-- 物品提示框 -->
+                    <div id="inventory-tooltip" class="hidden">
+                        <h4 id="tooltip-name">物品名</h4>
+                        <p id="tooltip-desc">描述</p>
+                        <div id="tooltip-stats"></div>
+                        <div id="tooltip-actions">
+                            <button id="btn-move-item" class="tooltip-btn">移至安全箱</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 升级选择弹窗 -->
+            <div id="upgrade-modal" class="modal hidden">
+                <div class="modal-content">
+                    <h2>🎁 选择一个强化</h2>
+                    <div id="upgrade-options"></div>
+                </div>
+            </div>
+            
+            <!-- 撤离选择弹窗 -->
+            <div id="extraction-modal" class="modal hidden">
+                <div class="modal-content">
+                    <h2>🚪 发现撤离点</h2>
+                    <p>是否现在撤离并结算战果？</p>
+                    <div class="modal-buttons">
+                        <button id="btn-extract" class="modal-btn btn-success">撤离结算</button>
+                        <button id="btn-continue" class="modal-btn btn-danger">继续深入 (难度+1)</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 结算界面（撤离成功/阵亡） -->
+            <div id="gameover-modal" class="modal hidden">
+                <div class="modal-content">
+                    <h2 id="gameover-title">游戏结束</h2>
+                    <div id="gameover-stats">
+                        <p>🏃 前进距离: <span id="final-distance">0</span>m</p>
+                        <p>💀 击杀敌人: <span id="final-kills">0</span></p>
+                        <p>💰 获得金币: <span id="final-gold">0</span></p>
+                        <p>📦 物资结算: <span id="final-items">0</span></p>
+                        <p>📊 到达难度: <span id="final-difficulty">1</span></p>
+                    </div>
+                    <button id="btn-to-hub" class="modal-btn btn-primary">返回大厅</button>
+                    <button id="btn-restart-direct" class="modal-btn btn-secondary hidden">再来一局</button>
+                </div>
+            </div>
+            
+            <!-- ================================================
+                 局外系统界面 (Hub System)
+                 ================================================ -->
+            
+            <!-- 局外主界面 -->
+            <div id="hub-modal" class="hub-screen hidden">
+                <div class="hub-header">
+                    <h1>🏠 安全屋</h1>
+                    <div class="hub-gold">
+                        <span class="gold-icon">💰</span>
+                        <span id="hub-gold-amount">0</span>
+                    </div>
+                </div>
+                
+                <div class="hub-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">总出击次数</span>
+                        <span id="hub-raids" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">成功撤离</span>
+                        <span id="hub-extractions" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">物资数量</span>
+                        <span id="hub-items" class="stat-value">0</span>
+                    </div>
+                </div>
+                
+                <div class="hub-buttons">
+                    <button id="btn-hub-start" class="hub-btn hub-btn-primary">
+                        <span class="btn-icon">⚔️</span>
+                        <span class="btn-text">开始下一局</span>
+                    </button>
+                    <button id="btn-hub-inventory" class="hub-btn">
+                        <span class="btn-icon">🎒</span>
+                        <span class="btn-text">背包仓库</span>
+                    </button>
+                    <button id="btn-hub-market" class="hub-btn">
+                        <span class="btn-icon">🏪</span>
+                        <span class="btn-text">交易市场</span>
+                    </button>
+                </div>
+                
+                <div class="hub-footer">
+                    <p>整理装备，准备下一次行动</p>
+                </div>
+            </div>
+            
+            <!-- 局外背包界面 -->
+            <div id="hub-inventory-modal" class="hub-screen hidden">
+                <div class="hub-inv-header">
+                    <button id="btn-back-from-inv" class="back-btn">← 返回</button>
+                    <h2>🎒 背包仓库</h2>
+                    <div class="hub-gold">
+                        <span class="gold-icon">💰</span>
+                        <span id="hub-inv-gold">0</span>
+                    </div>
+                </div>
+                
+                <div class="hub-inv-content">
+                    <div class="hub-inv-grid-wrapper">
+                        <div class="hub-inv-grid" id="hub-inventory-grid"></div>
+                    </div>
+                    
+                    <div class="hub-inv-detail" id="hub-item-detail">
+                        <div class="detail-placeholder">
+                            <p>👆 选择物品查看详情</p>
+                        </div>
+                        <div class="detail-content hidden" id="detail-content">
+                            <div class="detail-icon" id="detail-icon">📦</div>
+                            <h3 id="detail-name">物品名称</h3>
+                            <p id="detail-rarity" class="detail-rarity">稀有度</p>
+                            <p id="detail-desc">物品描述</p>
+                            <div class="detail-stats" id="detail-stats"></div>
+                            <div class="detail-price">
+                                <span>出售价格:</span>
+                                <span id="detail-sell-price" class="price-value">💰 0</span>
+                            </div>
+                            <button id="btn-sell-item" class="sell-btn">出售物品</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 交易市场界面 -->
+            <div id="hub-market-modal" class="hub-screen hidden">
+                <div class="hub-market-header">
+                    <button id="btn-back-from-market" class="back-btn">← 返回</button>
+                    <h2>🏪 交易市场</h2>
+                    <div class="hub-gold">
+                        <span class="gold-icon">💰</span>
+                        <span id="hub-market-gold">0</span>
+                    </div>
+                </div>
+                
+                <div class="market-content">
+                    <div class="market-grid" id="market-grid"></div>
+                </div>
+                
+                <!-- 购买确认弹窗 -->
+                <div id="buy-confirm-modal" class="confirm-modal hidden">
+                    <div class="confirm-content">
+                        <h3>确认购买</h3>
+                        <div class="confirm-item">
+                            <span id="confirm-icon" class="confirm-icon">📦</span>
+                            <span id="confirm-name">物品名称</span>
+                        </div>
+                        <p id="confirm-desc">物品描述</p>
+                        <div class="confirm-price">
+                            <span>价格:</span>
+                            <span id="confirm-price" class="price-value">💰 0</span>
+                        </div>
+                        <div class="confirm-buttons">
+                            <button id="btn-confirm-buy" class="confirm-btn btn-buy">确认购买</button>
+                            <button id="btn-cancel-buy" class="confirm-btn btn-cancel">取消</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 开始界面 -->
+            <div id="start-modal" class="modal">
+                <div class="modal-content">
+                    <h1>🎮 搜打撤</h1>
+                    <p class="subtitle">3D跑酷射击生存</p>
+                    <div class="game-intro">
+                        <p>📌 在无尽跑道上前进</p>
+                        <p>🔫 自动射击消灭敌人</p>
+                        <p>📦 搜集装备强化自己</p>
+                        <p>🚪 适时撤离保住战果</p>
+                    </div>
+                    <button id="btn-start" class="modal-btn btn-primary btn-large">开始游戏</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="layer-ui-toast"></div>
+        
+        <!-- 新手引导遮罩层 -->
+        <div id="layer-ui-tutorial">
+            <div id="tutorial-overlay" class="hidden">
+                <div id="tutorial-box">
+                    <div id="tutorial-text"></div>
+                    <div id="tutorial-hint"></div>
+                    <button id="tutorial-continue" class="tutorial-btn hidden">继续</button>
+                </div>
+            </div>
+            <!-- 高亮指示框 -->
+            <div id="tutorial-highlight" class="hidden"></div>
+        </div>
+        <div id="layer-ui-top"></div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- 游戏脚本 - 按顺序加载 -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/loader.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/tutorial.js"></script>
+    <!-- 新增功能模块 -->
+    <script src="js/sceneManager.js"></script>
+    <script src="js/weaponSystem.js"></script>
+    <script src="js/playerVisual.js"></script>
+    <script src="js/enemyVisual.js"></script>
+    <script src="js/chestVisual.js"></script>
+    <!-- 主程序 -->
+    <script src="js/main.js"></script>
+</body>
+</html>
+
